@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galaga Clone - JS</title>
+    <style>
+        body {
+            margin: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+        }
+        canvas {
+            border: 2px solid #333;
+            background: #000;
+            box-shadow: 0 0 20px rgba(0, 150, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = 450;
+    canvas.height = 600;
+
+    const player = {
+        x: canvas.width / 2 - 15,
+        y: canvas.height - 50,
+        w: 30,
+        h: 30,
+        speed: 5,
+        color: '#00d4ff'
+    };
+
+    const bullets = [];
+    const enemies = [];
+    const enemyRows = 4;
+    const enemyCols = 7;
+    let score = 0;
+    let gameOver = false;
+
+    function initEnemies() {
+        for (let r = 0; r < enemyRows; r++) {
+            for (let c = 0; c < enemyCols; c++) {
+                enemies.push({
+                    x: 50 + c * 50,
+                    y: 50 + r * 40,
+                    w: 25,
+                    h: 25,
+                    color: r % 2 === 0 ? '#ff0055' : '#ffff00',
+                    alive: true,
+                    dx: 1 
+                });
+            }
+        }
+    }
+
+    const keys = {};
+    window.addEventListener('keydown', e => keys[e.code] = true);
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    function shoot() {
+        if (bullets.length < 5) {
+            bullets.push({ x: player.x + player.w / 2 - 2, y: player.y, w: 4, h: 10 });
+        }
+    }
+
+    window.addEventListener('keypress', e => {
+        if (e.code === 'Space') shoot();
+    });
+
+    function update() {
+        if (gameOver) return;
+
+        if (keys['ArrowLeft'] && player.x > 0) player.x -= player.speed;
+        if (keys['ArrowRight'] && player.x < canvas.width - player.w) player.x += player.speed;
+
+        bullets.forEach((b, i) => {
+            b.y -= 7;
+            if (b.y < 0) bullets.splice(i, 1);
+        });
+
+        let edgeReached = false;
+        enemies.forEach(en => {
+            if (!en.alive) return;
+            en.x += en.dx;
+            if (en.x + en.w > canvas.width || en.x < 0) edgeReached = true;
+        });
+
+        if (edgeReached) {
+            enemies.forEach(en => {
+                en.dx *= -1;
+                en.y += 10;
+                if (en.y + en.h > player.y) gameOver = true;
+            });
+        }
+
+        bullets.forEach((b, bi) => {
+            enemies.forEach((en, ei) => {
+                if (en.alive && 
+                    b.x < en.x + en.w && b.x + b.w > en.x &&
+                    b.y < en.y + en.h && b.y + b.h > en.y) {
+                    en.alive = false;
+                    bullets.splice(bi, 1);
+                    score += 100;
+                }
+            });
+        });
+
+        if (enemies.every(en => !en.alive)) {
+            initEnemies();
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "white";
+        for(let i=0; i<15; i++) {
+            ctx.fillRect(Math.random()*canvas.width, Math.random()*canvas.height, 2, 2);
+        }
+
+        ctx.fillStyle = player.color;
+        ctx.beginPath();
+        ctx.moveTo(player.x + player.w / 2, player.y);
+        ctx.lineTo(player.x, player.y + player.h);
+        ctx.lineTo(player.x + player.w, player.y + player.h);
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        bullets.forEach(b => ctx.fillRect(b.x, b.y, b.w, b.h));
+
+        enemies.forEach(en => {
+            if (en.alive) {
+                ctx.fillStyle = en.color;
+                ctx.fillRect(en.x, en.y, en.w, en.h);
+                // Ojos pequeños para detalle
+                ctx.fillStyle = "black";
+                ctx.fillRect(en.x + 5, en.y + 5, 4, 4);
+                ctx.fillRect(en.x + 16, en.y + 5, 4, 4);
+            }
+        });
+
+        ctx.fillStyle = "white";
+        ctx.font = "20px Courier New";
+        ctx.fillText(`SCORE: ${score}`, 20, 30);
+
+        if (gameOver) {
+            ctx.fillStyle = "red";
+            ctx.font = "40px Courier New";
+            ctx.fillText("GAME OVER", canvas.width/2 - 100, canvas.height/2);
+            ctx.font = "20px Courier New";
+            ctx.fillText("F5 para reiniciar", canvas.width/2 - 90, canvas.height/2 + 40);
+        }
+
+        requestAnimationFrame(() => {
+            update();
+            draw();
+        });
+    }
+
+    initEnemies();
+    draw();
+</script>
+</body>
+</html>

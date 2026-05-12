@@ -1,0 +1,19 @@
+html, body {
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    background: rgb(6, 36, 95);
+    overflow: hidden;
+}
+
+#game {
+    width: 600px;
+    height: 600px;
+    background: rgb(94, 156, 126);
+}
+
+#game.over {
+    background: darkred;
+}
